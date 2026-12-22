@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Подключить «мозг» к Гермесу: коротко</title>
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.4pt; line-height: 1.42; color: #16161d; margin: 0; }
+  h1 { font-size: 19pt; margin: 0 0 2mm 0; letter-spacing: -0.2px; }
+  .lead { color: #55556a; margin: 0 0 6mm 0; font-size: 10.4pt; }
+  .fork { display: flex; gap: 6mm; }
+  .col { flex: 1 1 0; border: 1px solid #d8d8e2; border-radius: 4mm; padding: 4mm 4.5mm; }
+  .col.a { background: #fbfaff; }
+  .col.b { background: #fbfdfb; }
+  h2 { font-size: 12.6pt; margin: 0 0 1mm 0; }
+  .who { color: #55556a; font-size: 9.6pt; margin: 0 0 3mm 0; }
+  ol { margin: 0; padding-left: 5.2mm; }
+  li { margin-bottom: 2.1mm; }
+  code { font-family: Consolas, monospace; font-size: 9.6pt; background: #f1f1f6; padding: 0.3mm 1mm; border-radius: 1mm; }
+  .note { margin-top: 3.5mm; padding: 3mm 4mm; border-left: 3px solid #8a79c9; background: #f6f4fd; border-radius: 1.5mm; font-size: 9.8pt; }
+  .foot { margin-top: 5mm; color: #55556a; font-size: 9.4pt; }
+  b { color: #16161d; }
+</style>
+</head>
+<body>
+
+<h1>Подключить «мозг» к Гермесу. Коротко</h1>
+<p class="lead">Три шага: зарегистрироваться, оплатить, вставить ключ в установщик. Платить нужно один раз: деньги лежат на балансе аккаунта, ключ только открывает к ним доступ.</p>
+
+<div class="fork">
+  <div class="col a">
+    <h2>Вариант А. OpenRouter</h2>
+    <p class="who">Если есть зарубежная карта (Visa или Mastercard).</p>
+    <ol>
+      <li>Открыть <b>openrouter.ai</b>. Справа вверху нажать <b>Sign in</b>, дальше <b>Continue with Google</b> и войти в свою почту.</li>
+      <li>Слева выбрать <b>Credits</b>, нажать <b>Add Credits</b>, ввести <b>10</b> и оплатить. Спишется 10,80 (комиссия 5,5%, минимум 80 центов).</li>
+      <li>Слева выбрать <b>Keys</b>, нажать <b>Create Key</b>, имя любое, снова <b>Create</b>. Появится строка <code>sk-or-v1…</code>, её и скопировать. Второй раз она не покажется.</li>
+      <li>Запустить установщик Гермеса, дойти до шага с ключом, вставить его <b>правой кнопкой мыши</b> и нажать Enter.</li>
+    </ol>
+    <div class="note">Зарубежной карты нет: выпустить виртуальную в «Плати по всему миру» на <b>platipomiru.com</b>. Пополнение по СБП рублями, выпуск занимает 2 минуты, первый год бесплатно.</div>
+  </div>
+
+  <div class="col b">
+    <h2>Вариант Б. BeatAPI</h2>
+    <p class="who">Если карта российская: платить рублями, без VPN.</p>
+    <ol>
+      <li>Открыть <b>beatapi.io/ru/sign-up</b> и войти через Google, GitHub или ВК.</li>
+      <li>Открыть <b>Dashboard</b>, нажать <b>Добавить баланс</b>. Способы с картой РФ, СБП, SberPay, Т-Банком и ЮMoney принимают от <b>50 долларов</b>; Apple Pay, Google Pay, PayPal и крипта от <b>10 долларов</b>.</li>
+      <li>В <b>Dashboard</b> открыть <b>API Keys</b>, нажать <b>Create</b> и скопировать ключ.</li>
+      <li>Запустить установщик Гермеса, дойти до шага с ключом, вставить его <b>правой кнопкой мыши</b> и нажать Enter.</li>
+    </ol>
+    <div class="note">Бесплатно и без ключа: в Гермесе есть одна бесплатная модель на пробу. Работает ограниченное время, потом попросит ключ.</div>
+  </div>
+</div>
+
+<p class="foot"><b>Ключ никому не показывать.</b> Он даёт доступ к вашему балансу. Если ключ утёк, отозвать его в том же разделе (Keys или API Keys) и создать новый. Проверка, что всё получилось: спросить у Гермеса «какая у тебя модель?»</p>
+
+</body>
+</html>
