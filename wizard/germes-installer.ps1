@@ -256,25 +256,64 @@ function Step-Desktop-App {
 }
 
 function Step-Model {
-  Step 'Подключаем искусственный интеллект (модель)'
+  Step 'Подключаем «мозг» — модель через OpenRouter'
   Info 'Агент — это тело. Мозг ему даёт «модель» — большая нейросеть.'
-  Info 'Нужно выбрать, кто будет этим мозгом. Два простых пути:'
+  Info 'Мы подключим её через сервис OpenRouter: одна регистрация открывает'
+  Info 'доступ к передовым моделям, а пополнить счёт можно по СБП.'
   Write-Host ''
-  Info '  Путь 1 — НАШЕ ПРЕДЛОЖЕНИЕ (проще всего):'
-  Info '    подписка, вход по кнопке, без ручной настройки ключей.'
-  Info '    В открывшемся окне выберите вход через Nous Portal и следуйте подсказкам.'
+  Info 'ШАГ 1 из 4. Регистрация в OpenRouter (бесплатно).'
+  if (Ask-Yes 'Открыть сайт OpenRouter в браузере? (д/н)') {
+    try { Start-Process 'https://openrouter.ai/' | Out-Null } catch { Warn 'Откройте сайт вручную: https://openrouter.ai/' }
+  }
+  Info 'На странице входа проще всего нажать «Continue with Google» —'
+  Info 'если браузер уже помнит ваш аккаунт Google, вход займёт пару секунд.'
+  Info 'Либо укажите почту и придумайте пароль.'
+  Pause-Here 'Зарегистрировались и вошли в аккаунт? Нажмите Enter'
   Write-Host ''
-  Info '  Путь 2 — СВОЙ КЛЮЧ (для тех, у кого уже есть ключ):'
-  Info '    подойдёт ключ OpenRouter или другого сервиса.'
-  Info '    В том же окне выберите своего провайдера и вставьте ключ.'
+  Info 'ШАГ 2 из 4. Создаём ключ доступа.'
+  Info '  1. Откройте раздел ключей: https://openrouter.ai/keys'
+  Info '  2. Нажмите кнопку «Create Key» и дайте ключу имя, например «Гермес».'
+  Info '  3. Скопируйте появившуюся длинную строку — это и есть ключ.'
+  Info '     Показывается она один раз, поэтому скопируйте сразу.'
+  if (Ask-Yes 'Открыть страницу создания ключа? (д/н)') {
+    try { Start-Process 'https://openrouter.ai/keys' | Out-Null } catch { Warn 'Откройте вручную: https://openrouter.ai/keys' }
+  }
   Write-Host ''
-  Info 'В обоих случаях открывается меню выбора — это нормально, выбирайте стрелками.'
-  Pause-Here 'Нажмите Enter, чтобы открыть окно выбора модели'
+  Info 'ШАГ 3 из 4. Пополнение баланса (по желанию). На сайте OpenRouter'
+  Info 'в разделе Credits можно пополнить счёт, в том числе по СБП.'
+  Write-Host ''
+  Info 'ШАГ 4 из 4. Вставьте ключ сюда — я запишу его в настройки'
+  Info 'и соединю вашего Гермеса с OpenRouter.'
+  $orkey = Ask-Text 'Ключ OpenRouter (начинается с sk-or-v1...)' ''
+  if ([string]::IsNullOrWhiteSpace($orkey)) {
+    Warn 'Ключ не введён — можно добавить позже, запустив этот установщик снова.'
+  } else {
+    $ok = $false
+    try {
+      Run-Hermes -HermesArgs @('config', 'set', 'OPENROUTER_API_KEY', $orkey.Trim()) -ShowOutput | Out-Null
+      $ok = $true
+    } catch { Warn ('Не удалось записать ключ через агента: ' + $_.Exception.Message) }
+    if (-not $ok) {
+      try {
+        $homeDir2 = Get-HomeDir
+        $envFile2 = Join-Path $homeDir2 '.env'
+        if (-not (Test-Path $homeDir2)) { New-Item -ItemType Directory -Path $homeDir2 -Force | Out-Null }
+        if (-not (Test-Path $envFile2)) { New-Item -ItemType File -Path $envFile2 -Force | Out-Null }
+        $have2 = (Get-Content $envFile2 -ErrorAction SilentlyContinue | Where-Object { $_ -like 'OPENROUTER_API_KEY=*' } | Select-Object -First 1) -ne $null
+        if ($have2) { Warn 'Ключ уже есть в настройках — оставляю как было.' }
+        else { Add-Content -Path $envFile2 -Value ('OPENROUTER_API_KEY=' + $orkey.Trim()) -Encoding UTF8; Good 'Ключ записан в файл настроек.' }
+      } catch { Warn ('Не удалось записать ключ: ' + $_.Exception.Message) }
+    } else { Good 'Ключ записан.' }
+  }
+  Write-Host ''
+  Info 'Последнее: выберем, какая модель будет думать за вашего агента.'
+  Info 'Сейчас откроется окно со списком — выбирайте стрелками, подтверждайте Enter.'
+  Pause-Here 'Нажмите Enter, чтобы открыть выбор модели'
   Start-GuidedWindow -Title 'Выбор модели (мозга) для Гермеса' -Body @(
     'Здесь выбирается, какая нейросеть будет думать за вашего агента.',
     '',
-    'Проще всего: войти через Nous Portal (подписка, одна кнопка входа).',
-    'Если хотите свой ключ — выберите OpenRouter и вставьте ключ.',
+    'Выберите провайдера OpenRouter и модель (для старта подойдёт любая',
+    'из верхних — они современные и недорогие).',
     '',
     'Выбирайте стрелками вверх-вниз, подтверждайте Enter.',
     'Когда закончите — нажмите Enter в этом окне.'

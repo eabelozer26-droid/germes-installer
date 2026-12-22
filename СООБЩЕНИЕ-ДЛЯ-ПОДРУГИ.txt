@@ -4,7 +4,8 @@
 
 Привет! Я собрала для тебя личного ИИ-агента — можно поставить и попробовать.
 
-1. Открой ссылку: <ВСТАВЬТЕ ССЫЛКУ НА АРХИВ ЗДЕСЬ>
+1. Открой ссылку:
+   https://github.com/eabelozer26-droid/germes-installer/releases/download/v1.0/germes-installer-v1.0.zip
 2. Скачай архив и распакуй его в любую папку.
 3. Запусти файл:
    • на Windows — START-WINDOWS.bat

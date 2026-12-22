@@ -70,11 +70,57 @@ step_install() {
 }
 
 step_model() {
-  step "Подключаем искусственный интеллект (модель)"
+  step "Подключаем «мозг» — модель через OpenRouter"
   info "Агент — это тело. Мозг ему даёт «модель» — большая нейросеть."
-  info "Сейчас откроется меню выбора. Проще всего — вход через Nous Portal"
-  info "(подписка, одна кнопка входа). Если у вас есть свой ключ — выберите"
-  info "OpenRouter и вставьте ключ. Выбор стрелками, подтверждение — Enter."
+  info "Мы подключим её через сервис OpenRouter: одна регистрация открывает"
+  info "доступ к передовым моделям, а пополнить счёт можно по СБП."
+  echo
+  info "ШАГ 1 из 4. Регистрация в OpenRouter (бесплатно)."
+  if ask_yes "Открыть сайт OpenRouter в браузере?"; then
+    if command -v open >/dev/null 2>&1; then open "https://openrouter.ai/"
+    elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://openrouter.ai/"
+    else warn "Откройте вручную: https://openrouter.ai/"
+    fi
+  fi
+  info "На странице входа проще всего нажать «Continue with Google» —"
+  info "если браузер уже помнит ваш аккаунт Google, вход займёт пару секунд."
+  info "Либо укажите почту и придумайте пароль."
+  pause_ "Зарегистрировались и вошли в аккаунт? Нажмите Enter"
+  echo
+  info "ШАГ 2 из 4. Создаём ключ доступа."
+  info "  1. Откройте раздел ключей: https://openrouter.ai/keys"
+  info "  2. Нажмите «Create Key» и дайте ключу имя, например «Гермес»."
+  info "  3. Скопируйте появившуюся длинную строку — это и есть ключ."
+  info "     Показывается она один раз, поэтому скопируйте сразу."
+  if ask_yes "Открыть страницу создания ключа?"; then
+    if command -v open >/dev/null 2>&1; then open "https://openrouter.ai/keys"
+    elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://openrouter.ai/keys"
+    fi
+  fi
+  echo
+  info "ШАГ 3 из 4. Пополнение баланса (по желанию): в разделе Credits"
+  info "на сайте OpenRouter, в том числе по СБП."
+  echo
+  info "ШАГ 4 из 4. Вставьте ключ сюда — я запишу его в настройки"
+  info "и соединю вашего Гермеса с OpenRouter."
+  printf 'Ключ OpenRouter (начинается с sk-or-v1...): '
+  read -r orkey
+  if [ -z "$orkey" ]; then
+    warn "Ключ не введён — можно добавить позже, запустив установщик снова."
+  else
+    envfile="$HOME/.hermes/.env"
+    mkdir -p "$(dirname "$envfile")" 2>/dev/null
+    if [ -f "$envfile" ] && grep -q '^OPENROUTER_API_KEY=' "$envfile"; then
+      warn "Ключ уже записан в настройках — оставляю как было."
+    else
+      printf 'OPENROUTER_API_KEY=%s\n' "$orkey" >>"$envfile" && good "Ключ записан."
+    fi
+    "$HERMES" config set OPENROUTER_API_KEY "$orkey" >/dev/null 2>&1 || true
+  fi
+  echo
+  info "Последнее: выберем, какая модель будет думать за вашего агента."
+  info "Сейчас откроется меню выбора. Провайдер — OpenRouter; модель можно"
+  info "взять любую из верхних, они современные и недорогие."
   pause_ "Нажмите Enter, чтобы открыть выбор модели"
   "$HERMES" model
   info "Проверяю, что мозг подключён..."
