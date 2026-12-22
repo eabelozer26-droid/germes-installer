@@ -1,0 +1,213 @@
+#!/bin/bash
+# Гермес-Установщик — мастер установки агента Hermes (macOS / Linux)
+# Запуск: двойное нажатие START-MAC.command или: bash wizard/germes-installer.sh
+
+set -u
+cd "$(dirname "$0")/.." 2>/dev/null || cd "$(dirname "$0")"
+
+LOG="$HOME/.hermes/germes-install-log.txt"
+mkdir -p "$(dirname "$LOG")" 2>/dev/null
+log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >>"$LOG" 2>/dev/null; }
+
+hline() { printf '%s\n' "======================================================"; }
+head_() { echo; hline; echo "   $1"; hline; log "== $1"; }
+step()  { echo; printf '>> %s\n' "$1"; log "ШАГ: $1"; }
+info()  { printf '   %s\n' "$1"; log "   $1"; }
+good()  { printf '   OK  %s\n' "$1"; log "OK: $1"; }
+warn()  { printf '   !   %s\n' "$1"; log "ВНИМАНИЕ: $1"; }
+bad()   { printf '   X   %s\n' "$1"; log "ОШИБКА: $1"; }
+pause_(){ echo; printf '%s\n' "$1"; read -r _; }
+ask_yes(){ printf '%s (д/н) ' "$1"; read -r a; case "$a" in ""|[дДyY]*) return 0;; *) return 1;; esac; }
+
+HERMES="$(command -v hermes 2>/dev/null || true)"
+resolve_hermes() {
+  if [ -z "$HERMES" ]; then
+    for p in "$HOME/.local/bin/hermes" "$HOME/.hermes/bin/hermes" "/usr/local/bin/hermes"; do
+      [ -x "$p" ] && HERMES="$p" && break
+    done
+  fi
+  [ -n "$HERMES" ]
+}
+
+show_hello() {
+  clear 2>/dev/null || true
+  echo
+  echo "   Г Е Р М Е С  —  личный ИИ-агент на вашем компьютере"
+  echo "   установщик под ключ"
+  echo
+  info "Гермес — ваш личный помощник с искусственным интеллектом. Он умеет:"
+  info "  •  писать и оформлять тексты, письма, объявления;"
+  info "  •  искать информацию в интернете и делать выжимку;"
+  info "  •  работать с файлами, таблицами, документами;"
+  info "  •  делать картинки, простые сайты и ботов;"
+  info "  •  запоминать вас — кто вы, чем занимаетесь, что важно."
+  echo
+  info "Важно честно понимать: пока агент живёт на этом компьютере,"
+  info "он работает, только пока компьютер включён. Позже можно подключить"
+  info "сервер — и агент будет работать круглосуточно. Это не обязательно."
+  pause_ "Нажмите Enter, чтобы начать"
+}
+
+step_install() {
+  step "Ставим Гермес"
+  if resolve_hermes; then
+    good "Гермес уже установлен: $HERMES"
+    if ask_yes "Обновить до последней версии?"; then
+      "$HERMES" update || warn "Обновление не прошло — продолжаем со старой версией."
+    fi
+    return 0
+  fi
+  info "Сейчас скачается официальный установщик и поставит агента."
+  info "Это займёт несколько минут."
+  pause_ "Нажмите Enter, чтобы начать установку"
+  if ! curl -fsSL https://hermesagent.com/install.sh | bash; then
+    bad "Установка не завершилась. Проверьте интернет и запустите установщик снова."
+    return 1
+  fi
+  export PATH="$HOME/.local/bin:$PATH"
+  if resolve_hermes; then good "Гермес установлен: $HERMES"; else bad "Гермес пока не найден."; return 1; fi
+  return 0
+}
+
+step_model() {
+  step "Подключаем искусственный интеллект (модель)"
+  info "Агент — это тело. Мозг ему даёт «модель» — большая нейросеть."
+  info "Сейчас откроется меню выбора. Проще всего — вход через Nous Portal"
+  info "(подписка, одна кнопка входа). Если у вас есть свой ключ — выберите"
+  info "OpenRouter и вставьте ключ. Выбор стрелками, подтверждение — Enter."
+  pause_ "Нажмите Enter, чтобы открыть выбор модели"
+  "$HERMES" model
+  info "Проверяю, что мозг подключён..."
+  "$HERMES" doctor || true
+}
+
+step_telegram() {
+  step "Телеграм-бот: чтобы агент жил и в мессенджере"
+  info "Это очень удобно: можно писать агенту из телефона, как человеку."
+  echo
+  info "Что нужно сделать (всё бесплатно):"
+  info "  1. Откройте Телеграм, в поиске напишите: BotFather"
+  info "  2. Нажмите «Начать» (/start)."
+  info "  3. Отправьте команду: /newbot"
+  info "  4. Придумайте имя бота (например «Мой Гермес»)."
+  info "  5. Придумайте имя-ссылку, оно должно заканчиваться на _bot"
+  info "  6. BotFather пришлёт ТОКЕН — длинную строку. Скопируйте её."
+  echo
+  info "Дальше в окне Гермеса: выберите Telegram, вставьте токен."
+  pause_ "Готовы? Нажмите Enter, чтобы открыть настройку Телеграма"
+  "$HERMES" gateway setup
+  "$HERMES" gateway start || true
+  "$HERMES" gateway status || true
+  if ask_yes "Включить автозапуск агента при входе в систему?"; then
+    "$HERMES" gateway install --if-missing --start-on-login --no-start-now || warn "Автозапуск не настроился — можно включить позже."
+  fi
+}
+
+step_obsidian() {
+  step "Память и заметки: Obsidian"
+  info "Подключим бесплатное приложение для заметок, чтобы ваши тексты и"
+  info "проекты складывались ещё и в понятные файлы, которые видно глазами."
+  if ! ask_yes "Подключить Obsidian сейчас?"; then info "Хорошо, пропускаем — можно вернуться позже."; return 0; fi
+
+  if [ -d "/Applications/Obsidian.app" ] || command -v obsidian >/dev/null 2>&1; then
+    good "Obsidian уже установлен."
+  else
+    info "Открою страницу загрузки Obsidian. Скачайте и установите — это просто."
+    if command -v open >/dev/null 2>&1; then open "https://obsidian.md/download"
+    elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://obsidian.md/download"
+    fi
+  fi
+
+  echo
+  info "Совет по надёжности: храните заметки НЕ на том же сервере, где живёт"
+  info "агент. Тогда одна поломка не уносит всё сразу."
+  default_vault="$HOME/Documents/Мои заметки"
+  printf 'Путь к папке заметок [%s]: ' "$default_vault"; read -r vault
+  [ -z "$vault" ] && vault="$default_vault"
+  mkdir -p "$vault" 2>/dev/null && good "Папка заметок готова: $vault"
+
+  envfile="$HOME/.hermes/.env"
+  mkdir -p "$(dirname "$envfile")" 2>/dev/null
+  if [ -f "$envfile" ] && grep -q '^OBSIDIAN_VAULT_PATH=' "$envfile"; then
+    warn "Строка пути уже есть в настройках — оставляю как было."
+  else
+    printf 'OBSIDIAN_VAULT_PATH=%s\n' "$vault" >>"$envfile" && good "Путь к заметкам записан для агента."
+  fi
+
+  agents="$HOME/.hermes/AGENTS.md"
+  if [ ! -f "$agents" ]; then
+    printf '# Правила для агента\n\nХранилище заметок Obsidian: %s\nВсе заметки и отчёты складывать туда, в понятной структуре папок.\n' "$vault" >"$agents"
+    good "Агенту объяснено, где хранить заметки."
+  else
+    info "Файл правил уже есть — оставляю его как есть."
+  fi
+}
+
+step_skills() {
+  step "Навыки: то, что агент умеет дополнительно"
+  info "Ставлю базовый набор, чтобы всё работало сразу."
+  src="$(dirname "$0")/../skills"
+  [ -d "$src" ] || src="$(dirname "$0")/skills"
+  if [ -d "$src" ]; then
+    for d in "$src"/*/; do
+      [ -d "$d" ] || continue
+      name="$(basename "$d")"
+      target="$HOME/.hermes/skills/$name"
+      if [ -d "$target" ]; then info "Навык уже есть: $name"; continue; fi
+      mkdir -p "$target" && cp -R "$d"* "$target/" 2>/dev/null && good "Навык поставлен: $name"
+    done
+  fi
+  info "Другие навыки можно посмотреть в окне Гермеса: hermes skills browse"
+}
+
+step_connections() {
+  step "Подключения: календарь и контакты"
+  info "Агент умеет работать с календарём и контактами: «поставь встречу»,"
+  info "«напомни про день рождения», «найди телефон»."
+  info "Честно: для этого нужен ваш личный вход в Google — за вас мы этого"
+  info "сделать не можем. Пароль вводится на сайте Google, агент его не видит."
+  info "Просто попросите агента: «Подключи календарь и контакты, проведи по шагам»."
+}
+
+step_server() {
+  head_ "Сервер: чтобы агент работал круглосуточно"
+  info "Агент может жить на сервере в интернете — тогда он работает всегда."
+  info "Нужно арендовать сервер Linux (оплата помесячно) и перенести агента."
+  doc="$(dirname "$0")/../docs/02-Сервер-24-7.md"
+  [ -f "$doc" ] && info "Пошаговая инструкция: $doc"
+  if ask_yes "Собрать копию агента для переноса сейчас?"; then
+    "$HERMES" backup || warn "Копия не собралась — попробуйте позже."
+  fi
+}
+
+step_doctor() { step "Диагностика"; "$HERMES" doctor || true; info "Журнал: $LOG"; }
+
+show_menu() {
+  head_ "Главное меню"
+  info "1 — Установить Гермеса сейчас (агент живёт на этом компьютере)"
+  info "2 — Подключить сервер, чтобы агент работал круглосуточно (можно после установки)"
+  info "3 — Проверить установку (диагностика)"
+  info "4 — Выйти"
+  echo
+  printf 'Выберите пункт (1-4): '; read -r c
+  echo "$c"
+}
+
+show_hello
+while true; do
+  case "$(show_menu)" in
+    1)
+      if step_install; then
+        step_model; step_telegram; step_obsidian; step_skills; step_connections
+        head_ "Готово!"
+        info "Гермес установлен. Откройте приложение или напишите боту в Телеграме."
+        info "Пока агент живёт на компьютере, он работает, пока компьютер включён."
+        info "Круглосуточно — запустите установщик снова и выберите пункт 2."
+      fi
+      pause_ "Нажмите Enter, чтобы вернуться в меню" ;;
+    2) step_server; pause_ "Нажмите Enter, чтобы вернуться в меню" ;;
+    3) step_doctor; pause_ "Нажмите Enter, чтобы вернуться в меню" ;;
+    4) echo; info "Всего доброго!"; log "Выход по выбору пользователя."; exit 0 ;;
+    *) warn "Такого пункта нет. Выберите 1, 2, 3 или 4." ;;
+  esac
+done
