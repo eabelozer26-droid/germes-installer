@@ -180,7 +180,7 @@ function Show-Menu {
   Info 'он заново проходить не будет.'
   Write-Host ''
   Info '1: Установить Гермеса сейчас (рекомендую), агент будет жить на этом компьютере'
-  Info '2: Подключить «мозг»: модель через OpenRouter (вход, ключ, пополнение)'
+  Info '2: Подключить «мозг»: модель (OpenRouter или BeatAPI: вход, ключ, пополнение)'
   Info '3: Подключить Телеграм-бота: чтобы писать агенту из телефона'
   Info '4: Подключить сервер, чтобы агент работал круглосуточно (после установки)'
   Info '5: Проверить установку и починить (диагностика)'
@@ -362,6 +362,18 @@ function Step-Desktop-App {
 }
 
 function Step-Model {
+  Step 'Подключаем «мозг»: модель'
+  Info 'Мозг агенту даёт «модель»: большая нейросеть в интернете.'
+  Info 'Есть два способа её подключить. Выберите, что удобнее для вас:'
+  Info '  1. OpenRouter: передовые модели, нужна зарубежная карта.'
+  Info '  2. BeatAPI: тот же принцип, можно платить российской картой,'
+  Info '     и цены ниже. Этот способ работает из России без обходов сети.'
+  Write-Host ''
+  $prov = Ask-Text 'Напишите 1 или 2 (Enter = 1)' '1'
+  if ($prov -match '^\s*2') { Step-Model-BeatAPI; return }
+}
+
+function Step-Model-OpenRouter {
   Step 'Подключаем «мозг»: модель через OpenRouter'
   Info 'Агент: это тело. Мозг ему даёт «модель»: большая нейросеть.'
   Info 'Мы подключим её через сервис OpenRouter: одна регистрация открывает'
@@ -441,6 +453,87 @@ function Step-Model {
     'Когда закончите: нажмите Enter в этом окне.'
   ) -Command '& __HERMES__ model'
   Info 'Проверяю, что мозг подключён...'
+  Run-Hermes -HermesArgs @('doctor') -ShowOutput | Out-Null
+}
+
+function Step-Model-BeatAPI {
+  Step 'Подключаем «мозг»: модель через BeatAPI'
+  Info 'BeatAPI: один ключ и один баланс сразу на текстовые модели, картинки,'
+  Info 'видео и поиск по интернету. Для нас важны две вещи: сервис открывается'
+  Info 'из России без обходов сети, и пополнить его можно российской картой.'
+  Write-Host ''
+  Info 'ШАГ 1 из 4. Регистрация (бесплатно).'
+  if (Ask-Yes 'Открыть страницу регистрации в браузере? (д/н)') {
+    try { Start-Process 'https://beatapi.io/ru/sign-up' | Out-Null } catch { Warn 'Откройте вручную: https://beatapi.io/ru/sign-up' }
+  }
+  Info 'Страница на русском языке. Сначала галочка «Подтвердите, что вы человек»,'
+  Info 'затем вход: почтой с кодом из письма либо через Google, GitHub или ВК.'
+  Info 'Если есть пригласительная ссылка от того, кто вас рекомендовал, заходите'
+  Info 'по ней: для вас цены и баланс одинаковые, а человеку начислят бонус.'
+  Pause-Here 'Зарегистрировались? Нажмите Enter'
+  Write-Host ''
+  Info 'ШАГ 2 из 4. Создаём ключ.'
+  Info '  1. Откройте раздел «Ключи API»: https://beatapi.io/dashboard/apikeys'
+  Info '  2. Нажмите «Создать ключ API» и впишите только имя, например hermes.'
+  Info '  3. Скопируйте строку, начинающуюся с sk-: её показывают один раз.'
+  if (Ask-Yes 'Открыть страницу ключей? (д/н)') {
+    try { Start-Process 'https://beatapi.io/dashboard/apikeys' | Out-Null } catch { Warn 'Откройте вручную: https://beatapi.io/dashboard/apikeys' }
+  }
+  Write-Host ''
+  Info 'ШАГ 3 из 4. Пополняем баланс.'
+  Info '  • российской картой, через СБП, СберПэй, Т-Банк или ЮMoney: минимум 50 долларов;'
+  Info '  • международной картой, Apple Pay, Google Pay или PayPal: минимум 10 долларов.'
+  Info 'Пока баланс пустой, доступны бесплатные модели (их имена кончаются'
+  Info 'на -free): одна просьба в минуту, для проверки этого хватает.'
+  Info 'Баланс не сгорает, списание идёт по факту запросов.'
+  Write-Host ''
+  Info 'ШАГ 4 из 4. Вставляем ключ и настраиваем связь.'
+  Info 'Если сейчас нет времени: ничего не вводите и нажмите Enter, шаг пропустится.'
+  $bkey = Ask-Text 'Ключ BeatAPI (начинается с sk-)' ''
+  if ([string]::IsNullOrWhiteSpace($bkey)) {
+    Warn 'Ключ не введён: можно добавить позже, запустив установщик снова.'
+  } else {
+    $okb = $false
+    try {
+      Run-Hermes -HermesArgs @('config', 'set', 'BEATAPI_API_KEY', $bkey.Trim()) -ShowOutput | Out-Null
+      $okb = $true
+    } catch { Warn ('Не удалось записать ключ через агента: ' + $_.Exception.Message) }
+    if (-not $okb) {
+      try {
+        $homeDir3 = Get-HomeDir
+        $envFile3 = Join-Path $homeDir3 '.env'
+        if (-not (Test-Path $homeDir3)) { New-Item -ItemType Directory -Path $homeDir3 -Force | Out-Null }
+        if (-not (Test-Path $envFile3)) { New-Item -ItemType File -Path $envFile3 -Force | Out-Null }
+        $have3 = (Get-Content $envFile3 -ErrorAction SilentlyContinue | Where-Object { $_ -like 'BEATAPI_API_KEY=*' } | Select-Object -First 1) -ne $null
+        if ($have3) { Warn 'Ключ уже есть в настройках, оставляю как было.' }
+        else { Add-Content -Path $envFile3 -Value ('BEATAPI_API_KEY=' + $bkey.Trim()) -Encoding UTF8; Good 'Ключ записан в файл настроек.' }
+      } catch { Warn ('Не удалось записать ключ: ' + $_.Exception.Message) }
+    } else { Good 'Ключ записан.' }
+    Info 'Теперь скажем агенту, куда обращаться за моделью.'
+    try {
+      Run-Hermes -HermesArgs @('config', 'set', 'custom_providers.beatapi.api', 'https://direct.beatapi.io/v1') -ShowOutput | Out-Null
+      Run-Hermes -HermesArgs @('config', 'set', 'custom_providers.beatapi.api_key', '${BEATAPI_API_KEY}') -ShowOutput | Out-Null
+      Run-Hermes -HermesArgs @('config', 'set', 'custom_providers.beatapi.transport', 'chat_completions') -ShowOutput | Out-Null
+      Run-Hermes -HermesArgs @('config', 'set', 'model.provider', 'custom:beatapi') -ShowOutput | Out-Null
+      Run-Hermes -HermesArgs @('config', 'set', 'model.default', 'deepseek-v4.1-flash-free') -ShowOutput | Out-Null
+      Good 'Связь с BeatAPI настроена. Модель по умолчанию: бесплатная, для проверки.'
+    } catch { Warn ('Часть настроек не записалась: ' + $_.Exception.Message) }
+    Write-Host ''
+    Info 'Хорошая недорогая модель для работы: gpt-6.2-sol, около 50 центов за'
+    Info 'миллион слов на входе. Самая сильная: gpt-6.3-astra. Список моделей'
+    Info 'и цены: https://beatapi.io/pricing'
+    $bm = Ask-Text 'Написать другую модель (Enter = оставить бесплатную)' ''
+    if (-not [string]::IsNullOrWhiteSpace($bm)) {
+      try {
+        Run-Hermes -HermesArgs @('config', 'set', 'model.default', $bm.Trim()) -ShowOutput | Out-Null
+        Good ('Модель по умолчанию: ' + $bm.Trim())
+      } catch { Warn 'Не получилось записать модель, смените её позже в настройках.' }
+    }
+  }
+  Write-Host ''
+  Info 'Если агент сейчас открыт, закройте его и откройте заново: он читает'
+  Info 'настройки при запуске.'
+  Info 'Проверяю, что всё на месте...'
   Run-Hermes -HermesArgs @('doctor') -ShowOutput | Out-Null
 }
 

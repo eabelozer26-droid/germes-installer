@@ -148,15 +148,17 @@ BeatAPI: платформа, где один ключ API и один балан
 - Заподозрили утечку: сначала отзываем ключ, потом создаём новый. Иначе утёкший ключ ещё какое-то время сможет тратить ваш баланс.
 - Расходы по каждому ключу видны в кабинете в поле `by_api_key`.
 
-### Если ключ нужен для Гермеса
+### Ключ нужен для Гермеса: как связать
 
-Ключ складывается в файл `~/.hermes/.env` рядом с программой:
+Самый быстрый путь: нашим установщиком. В мастере выберите пункт 2, потом ответ «2» (BeatAPI), вставьте ключ: установщик запишет его и настроит связь сам. Ниже то же самое вручную, если нужно поставить агента на другой компьютер или что-то поправить.
+
+Ключ кладём в файл `~/.hermes/.env` (на Windows это `C:\Users\имя\AppData\Local\hermes\.env`):
 
 ```
 BEATAPI_API_KEY=sk-ваш-ключ
 ```
 
-и указывается провайдер в настройках Гермеса:
+Затем в файле настроек `config.yaml`, в той же папке, указываем провайдера и модель:
 
 ```
 custom_providers:
@@ -164,9 +166,31 @@ custom_providers:
     api: "https://direct.beatapi.io/v1"
     api_key: "${BEATAPI_API_KEY}"
     transport: "chat_completions"
+model:
+  provider: "custom:beatapi"
+  default: "deepseek-v4.1-flash-free"
 ```
 
-Для проверки связки берите бесплатную модель, `deepseek-v4.1-flash-free` или `glm-5.3-flash-free`. Подробности подключения: в их документации для Гермеса (ссылка в конце).
+Про адрес важная деталь: для текстовых запросов он `https://direct.beatapi.io/v1`, с завершением `/v1` и без слэша на конце. Адрес страницы кабинета, вида `https://beatapi.io/dashboard/apikeys`, сюда попасть не должен, это страница сайта, а не сервер для запросов.
+
+Те же настройки командами, если не хочется править файл руками:
+
+```
+hermes config set BEATAPI_API_KEY sk-ваш-ключ
+hermes config set custom_providers.beatapi.api https://direct.beatapi.io/v1
+hermes config set custom_providers.beatapi.api_key '${BEATAPI_API_KEY}'
+hermes config set custom_providers.beatapi.transport chat_completions
+hermes config set model.provider custom:beatapi
+hermes config set model.default deepseek-v4.1-flash-free
+```
+
+После этого закройте Гермеса и откройте заново: настройки читаются при запуске. Имена моделей чувствительны к регистру, `deepseek-v4.1-flash-free` и `DeepSeek-V4.1-Flash-free` это разные записи.
+
+Для проверки связки берите бесплатную модель, `deepseek-v4.1-flash-free` или `glm-5.3-flash-free`: она тратит ноль. Ответ 403 на платной модели значит, что аккаунт ещё не пополнялся; 402 значит, что на балансе пусто.
+
+Хорошая рабочая модель на каждый день у них `gpt-6.2-sol` (полдоллара за миллион слов на входе), самая сильная `gpt-6.3-astra`. Свежий список и цены: https://beatapi.io/pricing
+
+Кроме моделей, к Гермесу можно подключить их инструменты: поиск, чтение страниц, данные соцсетей, картинки и видео. Настройка описана у них: https://docs.beatapi.io/ru/integrations/hermes.md
 
 ## Шаг 4. Пополняем баланс
 

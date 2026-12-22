@@ -70,6 +70,22 @@ step_install() {
 }
 
 step_model() {
+  step "Подключаем «мозг»: модель"
+  info "Мозг агенту даёт «модель»: большая нейросеть в интернете."
+  info "Есть два способа её подключить. Выберите, что удобнее для вас:"
+  info "  1. OpenRouter: передовые модели, нужна зарубежная карта."
+  info "  2. BeatAPI: тот же принцип, можно платить российской картой,"
+  info "     и цены ниже. Этот способ работает из России без обходов сети."
+  echo
+  printf 'Напишите 1 или 2 (Enter = 1): '
+  read -r prov
+  case "$prov" in
+    2*) step_model_beatapi ;;
+    *) step_model_openrouter ;;
+  esac
+}
+
+step_model_openrouter() {
   step "Подключаем «мозг»: модель через OpenRouter"
   info "Агент: это тело. Мозг ему даёт «модель»: большая нейросеть."
   info "Мы подключим её через сервис OpenRouter: одна регистрация открывает"
@@ -128,6 +144,78 @@ step_model() {
   pause_ "Нажмите Enter, чтобы открыть выбор модели"
   "$HERMES" model
   info "Проверяю, что мозг подключён..."
+  "$HERMES" doctor || true
+}
+
+step_model_beatapi() {
+  step "Подключаем «мозг»: модель через BeatAPI"
+  info "BeatAPI: один ключ и один баланс сразу на текстовые модели, картинки,"
+  info "видео и поиск по интернету. Сервис открывается из России без обходов"
+  info "сети, и пополнить его можно российской картой."
+  echo
+  info "ШАГ 1 из 4. Регистрация (бесплатно)."
+  if ask_yes "Открыть страницу регистрации в браузере?"; then
+    if command -v open >/dev/null 2>&1; then open "https://beatapi.io/ru/sign-up"
+    elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://beatapi.io/ru/sign-up"
+    else warn "Откройте вручную: https://beatapi.io/ru/sign-up"
+    fi
+  fi
+  info "Страница на русском языке. Сначала галочка «Подтвердите, что вы человек»,"
+  info "затем вход: почтой с кодом из письма либо через Google, GitHub или ВК."
+  info "По пригласительной ссылке для вас цены и баланс одинаковые,"
+  info "а человеку, который вас позвал, начислят бонус."
+  pause_ "Зарегистрировались? Нажмите Enter"
+  echo
+  info "ШАГ 2 из 4. Создаём ключ."
+  info "  1. Откройте раздел «Ключи API»: https://beatapi.io/dashboard/apikeys"
+  info "  2. Нажмите «Создать ключ API» и впишите только имя, например hermes."
+  info "  3. Скопируйте строку, начинающуюся с sk-: её показывают один раз."
+  if ask_yes "Открыть страницу ключей?"; then
+    if command -v open >/dev/null 2>&1; then open "https://beatapi.io/dashboard/apikeys"
+    elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://beatapi.io/dashboard/apikeys"
+    fi
+  fi
+  echo
+  info "ШАГ 3 из 4. Пополняем баланс."
+  info "  • российской картой, через СБП, СберПэй, Т-Банк или ЮMoney: минимум 50 долларов;"
+  info "  • международной картой, Apple Pay, Google Pay или PayPal: минимум 10 долларов."
+  info "Пока баланс пустой, доступны бесплатные модели (имена кончаются на -free):"
+  info "одна просьба в минуту, для проверки этого хватает."
+  echo
+  info "ШАГ 4 из 4. Вставляем ключ и настраиваем связь."
+  printf 'Ключ BeatAPI (начинается с sk-): '
+  read -r bkey
+  if [ -z "$bkey" ]; then
+    warn "Ключ не введён: можно добавить позже, запустив установщик снова."
+  else
+    envfile="$HOME/.hermes/.env"
+    mkdir -p "$(dirname "$envfile")" 2>/dev/null
+    if [ -f "$envfile" ] && grep -q '^BEATAPI_API_KEY=' "$envfile"; then
+      warn "Ключ уже записан в настройках, оставляю как было."
+    else
+      printf 'BEATAPI_API_KEY=%s\n' "$bkey" >>"$envfile" && good "Ключ записан."
+    fi
+    "$HERMES" config set BEATAPI_API_KEY "$bkey" >/dev/null 2>&1 || true
+    info "Теперь скажем агенту, куда обращаться за моделью."
+    "$HERMES" config set custom_providers.beatapi.api "https://direct.beatapi.io/v1" >/dev/null 2>&1 || true
+    "$HERMES" config set custom_providers.beatapi.api_key '${BEATAPI_API_KEY}' >/dev/null 2>&1 || true
+    "$HERMES" config set custom_providers.beatapi.transport "chat_completions" >/dev/null 2>&1 || true
+    "$HERMES" config set model.provider "custom:beatapi" >/dev/null 2>&1 || true
+    "$HERMES" config set model.default "deepseek-v4.1-flash-free" >/dev/null 2>&1 || true
+    good "Связь с BeatAPI настроена. Модель по умолчанию: бесплатная, для проверки."
+    echo
+    info "Хорошая недорогая модель для работы: gpt-6.2-sol, около 50 центов за"
+    info "миллион слов на входе. Самая сильная: gpt-6.3-astra."
+    info "Список моделей и цены: https://beatapi.io/pricing"
+    printf 'Написать другую модель (Enter = оставить бесплатную): '
+    read -r bm
+    if [ -n "$bm" ]; then
+      "$HERMES" config set model.default "$bm" >/dev/null 2>&1 && good "Модель по умолчанию: $bm"
+    fi
+  fi
+  echo
+  info "Если агент сейчас открыт, закройте его и откройте заново."
+  info "Проверяю, что всё на месте..."
   "$HERMES" doctor || true
 }
 
@@ -235,7 +323,7 @@ step_doctor() { step "Диагностика"; "$HERMES" doctor || true; info "�
 show_menu() {
   head_ "Главное меню"
   info "1: Установить Гермеса сейчас (рекомендую), агент будет жить на этом компьютере"
-  info "2: Подключить «мозг»: модель через OpenRouter (вход, ключ, пополнение)"
+  info "2: Подключить «мозг»: модель (OpenRouter или BeatAPI: вход, ключ, пополнение)"
   info "3: Подключить Телеграм-бота: чтобы писать агенту из телефона"
   info "4: Подключить сервер, чтобы агент работал круглосуточно (после установки)"
   info "5: Проверить установку и починить (диагностика)"
