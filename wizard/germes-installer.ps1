@@ -50,7 +50,11 @@ function Info([string]$t) { Write-Host ("   " + $t); Log-Write ("   " + $t) }
 function Good([string]$t) { Write-Host ("   OK  " + $t) -ForegroundColor Green; Log-Write ("OK: " + $t) }
 function Warn([string]$t) { Write-Host ("   !   " + $t) -ForegroundColor Yellow; Log-Write ("ВНИМАНИЕ: " + $t) }
 function Bad([string]$t)  { Write-Host ("   X   " + $t) -ForegroundColor Red; Log-Write ("ОШИБКА: " + $t) }
-function Pause-Here([string]$t = 'Нажмите Enter, чтобы продолжить') { Write-Host ''; Read-Host $t | Out-Null }
+function Pause-Here([string]$t = 'Нажмите Enter, чтобы продолжить') {
+  Write-Host ''
+  Info 'Если окно не реагирует на Enter — щёлкните мышью внутрь окна и попробуйте снова.'
+  Read-Host $t | Out-Null
+}
 
 function Ask-Yes([string]$q, [bool]$defaultYes = $true) {
   while ($true) {
@@ -162,6 +166,9 @@ function Show-Hello {
   Write-Host ''
   Info 'Установщик ничего не удалит с вашего компьютера и в любой момент'
   Info 'можно остановиться. Все шаги можно пропустить.'
+  Info 'Если спешите: на любые вопросы можно отвечать «н» — установка всё равно'
+  Info 'дойдёт до конца, а модель, бота и остальное подключите позже, запустив'
+  Info 'этот файл заново и выбрав пункт 1.'
   Info 'Сейчас откроется меню — выбирайте в нём пункт 1: установить Гермеса.'
   Pause-Here 'Нажмите Enter, чтобы начать'
 }
@@ -390,6 +397,8 @@ function Step-Model {
   Info 'Ключ принадлежит вашему аккаунту, на котором лежат деньги, — отдельно'
   Info 'соединять ключ и оплату не нужно, оно работает вместе.'
   Write-Host ''
+  Info 'Если сейчас нет времени — можно ничего не вводить и просто нажать Enter:'
+  Info 'шаг пропустится, а ключ добавим позже (запустите этот файл заново).'
   Info 'ШАГ 4 из 4. Вставьте ключ сюда — я запишу его в настройки'
   Info 'и соединю вашего Гермеса с OpenRouter. Если в приложении вы уже выбрали'
   Info 'бесплатную модель — ничего страшного: она просто работала до этого шага,'
