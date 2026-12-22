@@ -224,6 +224,37 @@ function Step-System-Check {
     $keep = Ask-Yes 'Продолжить всё равно? (д/н)' $false
     if (-not $keep) { return $false }
   }
+  # Отдельно проверяем GitHub: программу Гермес установщик тянет именно оттуда,
+  # и у части провайдеров сайт открывается, а GitHub — нет.
+  Info 'Проверяю связь с сайтом, откуда скачивается сама программа...'
+  $gh = 'https://github.com'
+  $ghOk = $false
+  for ($i = 1; $i -le 2; $i++) {
+    try {
+      $r = Invoke-WebRequest -UseBasicParsing -Uri $gh -Method Head -TimeoutSec 30
+      $ghOk = $true
+      break
+    } catch {
+      try {
+        & curl.exe -sS -f --max-time 30 -o NUL $gh 2>$null
+        if ($LASTEXITCODE -eq 0) { $ghOk = $true; break }
+      } catch { }
+      if ($i -lt 2) { Start-Sleep -Seconds 3 }
+    }
+  }
+  if ($ghOk) {
+    Good 'Сайт программы тоже доступен.'
+  } else {
+    Warn 'Сайт, откуда скачивается сама программа, не отвечает.'
+    Info 'Программа Гермес скачивается с GitHub. У некоторых провайдеров сайт'
+    Info 'установки открывается, а GitHub — нет, и установка останавливается'
+    Info 'на середине. Что сделать:'
+    Info '  1) Включите VPN (если он у вас есть) и запустите установщик заново.'
+    Info '  2) Или подключите интернет с телефона (режим модема).'
+    Info '  3) Проверить самому: откройте в браузере адрес  https://github.com'
+    $keepGh = Ask-Yes 'Продолжить всё равно? (д/н)' $false
+    if (-not $keepGh) { return $false }
+  }
   return $true
 }
 
