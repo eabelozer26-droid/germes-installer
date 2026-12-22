@@ -1,4 +1,4 @@
-﻿# Гермес-Установщик: мастер установки агента Hermes (Windows)
+# Гермес-Установщик: мастер установки агента Hermes (Windows)
 # Запускается двойным нажатием START-WINDOWS.bat
 # Ведёт человека по шагам и всё объясняет. Ничего не удаляет без подтверждения.
 
@@ -521,6 +521,10 @@ function Step-Model-BeatAPI {
       Run-Hermes -HermesArgs @('config', 'set', 'model.provider', 'custom:beatapi') -ShowOutput | Out-Null
       Run-Hermes -HermesArgs @('config', 'set', 'model.default', 'deepseek-v4.1-flash-free') -ShowOutput | Out-Null
       Good 'Связь с BeatAPI настроена. Модель по умолчанию: бесплатная, для проверки.'
+      Info 'Самый простой путь напоследок: отправьте агенту одну строку'
+      Info 'set up https://beatapi.io/skill.md, он прочитает инструкцию сервиса и настроит связь сам.'
+      Info 'Инструменты BeatAPI (поиск по интернету, картинки, видео) подключаются через MCP,'
+      Info 'адрес https://beatapi.io/mcp: скажите агенту «подключи BeatAPI» и он проведёт по шагам.'
     } catch { Warn ('Часть настроек не записалась: ' + $_.Exception.Message) }
     Write-Host ''
     Info 'Хорошая недорогая модель для работы: gpt-6.2-sol, около 50 центов за'
@@ -670,10 +674,12 @@ function Step-Skills {
   Info 'готовые навыки, а сейчас поставим свой набор, каждый навык про понятное дело:'
   Info '  правила помощника и правило «сначала опыт»; работа с заметками и с Notion;'
   Info '  оркестратор моделей; проверка фактов по источникам; чистый текст;'
-  Info '  видео курса в конспект и методичку; урок из приложения в Word-гайд;'
+  Info '  видео курса в конспект и методичку;'
   Info '  аккуратные таблицы и дашборды; одностраничники и лид-магниты одним'
   Info '  HTML-файлом; копирайтинг; вытаскивание знаний из выгрузок чатов;'
-  Info '  сжатие длинной переписки в документ для другого агента.'
+  Info '  сжатие длинной переписки в документ для другого агента;'
+  Info '  BeatAPI: модели, поиск по интернету, картинки и видео по одному ключу;'
+  Info '  быстрая проверка ключа BeatAPI без трат.'
   Info 'Ставлю базовый набор, чтобы всё работало сразу.'
   $h = Resolve-Hermes
   if (-not $h) { Warn 'Гермес ещё не установлен, пропускаю.'; return }
@@ -684,6 +690,7 @@ function Step-Skills {
   $copied = 0
   if (Test-Path $bundle) {
     foreach ($d in (Get-ChildItem $bundle -Directory -ErrorAction SilentlyContinue)) {
+      if ($d.Name -eq '_Архив') { continue }
       $target = Join-Path $skillsDir $d.Name
       if (Test-Path $target) { Info ('Навык уже есть: ' + $d.Name) ; continue }
       try {

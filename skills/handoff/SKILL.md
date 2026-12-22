@@ -1,16 +1,42 @@
 ---
 name: handoff
-description: Compact the current conversation into a handoff document for another agent to pick up.
-argument-hint: "What will the next session be used for?"
-disable-model-invocation: true
+description: Сжатие переписки в документ для передачи работы дальше.
+version: 0.1.0
+author: Алёна Белозерцева, Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [передача, контекст, сжатие]
 ---
 
-Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the temporary directory of the user's OS - not the current workspace.
+# Передача работы в документе
 
-Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.
+Сжимает разговор или длинную переписку в короткий документ, по которому другой человек или другой ассистент продолжит работу без расспросов.
 
-Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
+## Когда применять
 
-Redact any sensitive information, such as API keys, passwords, or personally identifiable information.
+- Разговор длинный и его надо передать в новую беседу или другому человеку.
+- Нужен краткий итог встречи: что решили, что осталось, где лежат файлы.
+- Не применять: когда просят просто пересказать переписку целиком, без цели передачи.
 
-If the user passed arguments, treat them as a description of what the next session will focus on and tailor the doc accordingly.
+## Что должно быть в документе
+
+1. Цель работы одной строкой.
+2. Что уже сделано, с датами.
+3. Решения, которые приняли, и почему.
+4. Что осталось и на кого это ждёт.
+5. Где лежат нужные файлы и ссылки.
+6. Открытые вопросы.
+7. Какие навыки понадобятся дальше.
+
+## Правила
+
+- Не пересказывать то, что уже лежит в других документах: указывать путь или ссылку.
+- Не переносить пароли, ключи, номера карт и коды доступа.
+- Держать документ коротким: одна страница, дальше ссылки.
+- Сохранять файл туда, где его найдёт тот, кому передают работу.
+
+## Проверка
+
+Человек, который не участвовал в разговоре, читает документ и продолжает работу, не задавая вопросов о том, что уже решено.

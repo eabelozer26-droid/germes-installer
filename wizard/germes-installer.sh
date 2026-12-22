@@ -207,6 +207,10 @@ step_model_beatapi() {
     "$HERMES" config set model.provider "custom:beatapi" >/dev/null 2>&1 || true
     "$HERMES" config set model.default "deepseek-v4.1-flash-free" >/dev/null 2>&1 || true
     good "Связь с BeatAPI настроена. Модель по умолчанию: бесплатная, для проверки."
+    info "Самый простой путь напоследок: отправьте агенту строку"
+    info "set up https://beatapi.io/skill.md, он настроит связь сам."
+    info "Инструменты BeatAPI (поиск, картинки, видео) через MCP:"
+    info "адрес https://beatapi.io/mcp."
     echo
     info "Хорошая недорогая модель для работы: gpt-6.2-sol, около 50 центов за"
     info "миллион слов на входе. Самая сильная: gpt-6.3-astra."
@@ -295,7 +299,7 @@ step_skills() {
   info "готовые навыки, а сейчас поставим свой набор, каждый навык про понятное дело:"
   info "  правила помощника и правило «сначала опыт»; работа с заметками и с Notion;"
   info "  оркестратор моделей; проверка фактов по источникам; чистый текст;"
-  info "  видео курса в конспект и методичку; урок из приложения в Word-гайд;"
+  info "  видео курса в конспект и методичку;"
   info "  аккуратные таблицы и дашборды; одностраничники и лид-магниты одним"
   info "  HTML-файлом; копирайтинг; вытаскивание знаний из выгрузок чатов;"
   info "  сжатие длинной переписки в документ для другого агента."
@@ -306,6 +310,7 @@ step_skills() {
     for d in "$src"/*/; do
       [ -d "$d" ] || continue
       name="$(basename "$d")"
+      [ "$name" = "_Архив" ] && continue
       target="$HOME/.hermes/skills/$name"
       if [ -d "$target" ]; then info "Навык уже есть: $name"; continue; fi
       mkdir -p "$target" && cp -R "$d"* "$target/" 2>/dev/null && good "Навык поставлен: $name"

@@ -1,8 +1,14 @@
 ---
 name: content-copywriting
-description: "Write or improve posts, headlines, ads, descriptions, landing-page messaging and calls to action using audience language and evidence. Use for persuasive copy; timecoded spoken video scripts belong to content-scripting."
+description: Посты, заголовки и продающие тексты на языке аудитории.
+version: 0.1.0
+author: Алёна Белозерцева, Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [тексты, копирайтинг]
 ---
-
 # Цепляющие и продающие тексты
 
 Это процессный skill для локальной контент-студии. Он дополняет технические навыки и не меняет разрешения пользователя.

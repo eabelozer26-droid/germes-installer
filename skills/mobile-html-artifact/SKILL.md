@@ -1,8 +1,14 @@
 ---
 name: mobile-html-artifact
-description: Use when creating autonomous mobile-first HTML artifacts such as one-file landing pages, lead magnets, guides, offer pages, mini-presentations, Telegram/iPhone friendly HTML documents, or polished business/AI pages with embedded CSS, optional JS, CTA, responsive layout, images, WebP optimization, or base64 data URIs. Pair with cc-design for high-fidelity visual direction and use frontend-design instead when the request is a production React/Next.js/Tailwind app.
+description: Одностраничники и лид-магниты одним HTML-файлом для телефона.
+version: 0.1.0
+author: Алёна Белозерцева, Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [html, лендинг, одностраничник]
 ---
-
 # Mobile HTML Artifact
 
 Коротко: этот skill помогает создавать красивые автономные mobile-first HTML-файлы, которые можно локально открыть, отправить одним файлом и показать в Telegram, ChatGPT preview, Safari или мобильном браузере.
@@ -14,14 +20,14 @@ description: Use when creating autonomous mobile-first HTML artifacts such as on
 - Пользователь говорит "сделай красиво", "как digital artifact", "для Telegram", "одним файлом", "готовый HTML".
 
 ## Когда НЕ использовать
-- Нужен backend, авторизация, база данных, платежи, сложный SPA или production app. Для React/Next.js/Tailwind UI используй `frontend-design`.
-- Нужен только визуальный HTML-прототип, дизайн-система, slide-like demo или исследование направлений без требования автономного mobile HTML. Сначала используй `cc-design`.
+- Нужен backend, авторизация, база данных, платежи, сложный SPA или production app. Для настоящего приложения на React, Next.js или Tailwind этот навык не подходит: скажи об этом и предложи отдельную работу.
+- Нужен только визуальный HTML-прототип, дизайн-система, slide-like demo или исследование направлений без требования автономного mobile HTML. Этот навык рассчитан на один автономный файл, а не на дизайн-систему.
 - Нужно публиковать полноценный сайт с SEO, CDN и отдельными ассетами. Этот skill можно использовать только для первого артефакта/прототипа.
 
 ## Связка с UI skills
-1. Для нетривиальной визуальной задачи сначала используй `cc-design`: определить аудиторию, визуальное направление, композицию, анти-паттерны и план проверки.
+1. Для нетривиальной визуальной задачи сначала определи аудиторию, визуальное направление, композицию, анти-паттерны и план проверки.
 2. Затем используй этот skill как packaging/reliability слой: автономность, mobile-first, no-JS fallback, CTA, image compression, base64, локальная проверка.
-3. Если в процессе выяснилось, что это production React/Next.js/Tailwind интерфейс, переключись на `frontend-design`, а этот skill не применяй как основной.
+3. Если в процессе выяснилось, что нужен настоящий интерфейс на React, Next.js или Tailwind, этот навык не основной: скажи об этом прямо.
 
 ## Workflow
 1. Определи цель страницы, аудиторию, целевое действие, стиль, первый экран, секции, требования к Telegram/iPhone и режим изображений.
@@ -55,8 +61,8 @@ description: Use when creating autonomous mobile-first HTML artifacts such as on
 
 ## Smoke tests
 - Запрос: "Сделай красивый HTML-лид-магнит одним файлом для Telegram" -> ожидается mobile-first `index.html`, CTA, FAQ, no-JS-visible контент, проверка ширины 360px, при base64 сначала WebP-сжатие.
-- Запрос: "Создай React dashboard и красиво оформи" -> ожидается переключение на `frontend-design`, этот skill не основной.
-- Запрос: "Сделай HTML-презентацию/лендинг, чтобы выглядело дорого" -> ожидается связка `cc-design` для визуального направления + этот skill для автономного HTML и проверки.
+- Запрос: "Создай React dashboard и красиво оформи" -> ожидается отказ от этого навыка как основного.
+- Запрос: "Сделай HTML-презентацию или лендинг, чтобы выглядело дорого" -> ожидается сначала визуальное направление, затем этот навык для автономного HTML и проверки.
 
 ## Red flags
 - Секции скрыты через `opacity: 0` и становятся видимыми только после JS.

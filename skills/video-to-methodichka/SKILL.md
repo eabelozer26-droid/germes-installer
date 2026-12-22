@@ -1,8 +1,14 @@
 ---
 name: video-to-methodichka
-description: Use when you need to turn local course, lecture, webinar or screen-recording videos into a corrected illustrated synopsis and then into a designed methodological guide (DOCX + PDF); triggers include «сделай конспект/методичку из видеолекции», «расшифруй видео», «выбери кадры». Covers transcript extraction, meaningful frame selection, text cleanup, structuring, DOCX layout and PDF page QA. For step-by-step UI instructions taken from a learning app or YouTube, use course-video-to-word-guide instead.
+description: Видео курса в конспект и методичку с шагами и проверкой.
+version: 0.1.0
+author: Алёна Белозерцева, Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [видео, конспект, методичка]
 ---
-
 # Video → подробный конспект → методичка
 
 Превращает набор локальных видеолекций в два результата на каждый урок:
