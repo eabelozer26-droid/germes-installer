@@ -7,6 +7,11 @@ param([switch]$Stage2Server)
 
 $ErrorActionPreference = 'Continue'
 
+# Скачивание идёт заметно быстрее без полосы хода выполнения.
+$ProgressPreference = 'SilentlyContinue'
+# Современная защита соединения: иначе часть сайтов не отвечает.
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 try { $Host.UI.RawUI.WindowTitle = 'Гермес — установщик агента' } catch {}
 
@@ -157,17 +162,23 @@ function Show-Hello {
   Write-Host ''
   Info 'Установщик ничего не удалит с вашего компьютера и в любой момент'
   Info 'можно остановиться. Все шаги можно пропустить.'
+  Info 'Сейчас откроется меню — выбирайте в нём пункт 1: установить Гермеса.'
   Pause-Here 'Нажмите Enter, чтобы начать'
 }
 
 function Show-Menu {
   Head 'Главное меню'
-  Info '1 — Установить Гермеса сейчас (агент будет жить на этом компьютере)'
-  Info '2 — Подключить сервер, чтобы агент работал круглосуточно (можно после установки)'
+  Info 'Рекомендую начать с пункта 1 — установить Гермеса. Остальные пункты'
+  Info 'понадобятся позже: сервер — если захотите работу круглосуточно,'
+  Info 'проверка — если что-то пойдёт не так.'
+  Write-Host ''
+  Info '1 — Установить Гермеса сейчас (рекомендую) — агент будет жить на этом компьютере'
+  Info '2 — Подключить сервер, чтобы агент работал круглосуточно (уже после установки)'
   Info '3 — Проверить установку и починить (диагностика)'
   Info '4 — Выйти'
   Write-Host ''
-  $c = Read-Host 'Выберите пункт (1-4)'
+  $c = Read-Host 'Напишите номер пункта — для начала это 1 (просто Enter = 1)'
+  if ([string]::IsNullOrWhiteSpace($c)) { $c = '1' }
   return $c
 }
 
@@ -182,25 +193,34 @@ function Step-System-Check {
   if ($desktopOk) { Good 'Этот компьютер подходит и для приложения Гермес (сборка 22621 и выше).' }
   else { Warn 'Для приложения Гермес нужна Windows 11 сборки 22621 или новее.'; Info 'Ничего страшного: агент установится и будет работать в текстовом окне.' }
   Info 'Проверяю связь с интернетом...'
+  $site = 'https://hermesagent.com/install.ps1'
   $net = $false
   for ($i = 1; $i -le 3; $i++) {
     try {
-      $r = Invoke-WebRequest -UseBasicParsing -Uri 'https://hermesagent.com/install.ps1' -Method Head -TimeoutSec 20
+      $r = Invoke-WebRequest -UseBasicParsing -Uri $site -Method Head -TimeoutSec 60
       $net = $true
       break
     } catch {
+      try {
+        & curl.exe -sS -f --max-time 60 -o NUL $site 2>$null
+        if ($LASTEXITCODE -eq 0) { $net = $true; break }
+      } catch { }
       if ($i -lt 3) { Info ('Попытка ' + $i + ' из 3 не удалась, пробую ещё раз...'); Start-Sleep -Seconds 3 }
     }
   }
   if ($net) {
     Good 'Интернет есть, сайт установки доступен.'
   } else {
-    Warn 'Сайт установки пока не отвечает.'
-    Info 'Чаще всего причина — включённый VPN или фильтр в сети. Отключите VPN и'
-    Info 'нажмите «н»: закрыв окно, запустите установщик заново — он продолжит с'
-    Info 'этого места, уже сделанные шаги повторяться не будут.'
-    Info 'Если интернет у вас точно работает и VPN выключен — можно продолжать:'
-    Info 'связь проверится ещё раз на следующем шаге.'
+    Warn 'Сайт установки не отвечает.'
+    Info 'Проверьте по порядку:'
+    Info '  1) Откройте в браузере адрес  https://hermesagent.com'
+    Info '  2) Если и в браузере он не открывается — дело в сети или у провайдера.'
+    Info '     Попробуйте другую сеть: например, интернет с телефона (режим модема)'
+    Info '     или VPN. Потом запустите установщик заново.'
+    Info '  3) Если в браузере страница открывается, а установщик нет —'
+    Info '     перезапустите компьютер и повторите; часто помогает и запуск'
+    Info '     от имени администратора.'
+    Info 'Можно попробовать продолжить: связь проверится ещё раз на следующем шаге.'
     $keep = Ask-Yes 'Продолжить всё равно? (д/н)' $false
     if (-not $keep) { return $false }
   }
@@ -221,12 +241,26 @@ function Step-Install {
   Info 'Это займёт несколько минут. Ничего не нажимайте, просто подождите.'
   Write-Host ''
   $inst = Join-Path $env:TEMP 'hermes-install.ps1'
+  $siteUrl = 'https://hermesagent.com/install.ps1'
+  $got = $false
   try {
-    Invoke-WebRequest -UseBasicParsing -Uri 'https://hermesagent.com/install.ps1' -OutFile $inst -TimeoutSec 120
-    Good 'Установщик скачан.'
+    Invoke-WebRequest -UseBasicParsing -Uri $siteUrl -OutFile $inst -TimeoutSec 300
+    $got = $true
   } catch {
-    Bad ('Не удалось скачать установщик: ' + $_.Exception.Message)
-    Info 'Проверьте интернет и попробуйте снова.'
+    Info 'Первым способом не получилось, пробую запасной...'
+    try {
+      & curl.exe -fsSL --max-time 300 -o $inst $siteUrl
+      if ((Test-Path $inst) -and ((Get-Item $inst).Length -gt 200)) { $got = $true }
+    } catch { }
+  }
+  if ($got) {
+    Good 'Установщик скачан.'
+  } else {
+    Bad 'Не удалось скачать установщик — сайт установки недоступен.'
+    Info 'Что делать: откройте в браузере https://hermesagent.com'
+    Info 'Если он не открывается — проблема в сети или у провайдера: попробуйте'
+    Info 'другую сеть (например, интернет с телефона) или VPN и запустите'
+    Info 'установщик заново. Уже сделанные шаги повторяться не будут.'
     return $false
   }
   Pause-Here 'Нажмите Enter, чтобы начать установку'
@@ -592,6 +626,9 @@ try {
     Show-Hello
     while ($true) {
       $choice = Show-Menu
+      $c = ($choice -as [string]).Trim().ToLower()
+      if ($c -in @('д', 'да', 'y', 'yes', 'i', 'install', 'установить', 'ставь')) { $choice = '1' }
+      elseif ($c -in @('н', 'нет', 'n', 'no', 'q', 'quit', 'exit', 'выход')) { $choice = '4' }
       switch ($choice) {
         '1' {
           $ok = Step-System-Check
@@ -610,7 +647,7 @@ try {
         '2' { Step-Server24; Pause-Here 'Нажмите Enter, чтобы вернуться в меню' }
         '3' { Step-Doctor }
         '4' { Write-Host ''; Info 'Всего доброго! Запустить Гермеса можно командой hermes или через ярлык.'; Log-Write 'Выход по выбору пользователя.'; return }
-        default { Write-Host '   Такого пункта нет. Выберите 1, 2, 3 или 4.' -ForegroundColor Yellow }
+        default { Write-Host '   Такого пункта нет. Напишите, пожалуйста, цифру: 1, 2, 3 или 4. Для установки нужен пункт 1.' -ForegroundColor Yellow }
       }
     }
   }
