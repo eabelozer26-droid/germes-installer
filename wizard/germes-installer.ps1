@@ -223,7 +223,7 @@ function Step-Install {
     $ok = ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE)
   } catch {
     Warn ('Автоматический режим не сработал: ' + $_.Exception.Message)
-    Info 'Запускаю установку в обычном режиме — отвечайте на вопросы Гермеса.'
+    Info 'Запускаю установку в пошаговом режиме — отвечайте на вопросы Гермеса.'
     try { & $inst } catch { Bad ('Установка прервалась: ' + $_.Exception.Message) }
   }
   Refresh-Path
@@ -369,7 +369,7 @@ function Step-Obsidian {
   Info 'Это бесплатное приложение для заметок. Все файлы лежат у вас.'
   Write-Host ''
   Info 'Плюс в том, что получается два места: у агента своя память,'
-  Info 'а у вас — обычная папка с файлами, которую видно своими глазами.'
+  Info 'а у вас — простая папка с файлами, которую видно своими глазами.'
   Write-Host ''
   if (Ask-Yes 'Подключить Obsidian сейчас? (д/н)') {
     $installed = $false
@@ -385,7 +385,7 @@ function Step-Obsidian {
     }
     if (-not $installed) {
       Info 'Открою страницу загрузки Obsidian в браузере. Скачайте и установите —'
-      Info 'это обычная программа, ничего сложного.'
+      Info 'это программа для заметок, устанавливается как любая другая.'
       Start-Process 'https://obsidian.md/download' | Out-Null
       $installed = $true
     }
