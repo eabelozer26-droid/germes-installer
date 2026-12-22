@@ -182,12 +182,25 @@ function Step-System-Check {
   if ($desktopOk) { Good 'Этот компьютер подходит и для приложения Гермес (сборка 22621 и выше).' }
   else { Warn 'Для приложения Гермес нужна Windows 11 сборки 22621 или новее.'; Info 'Ничего страшного: агент установится и будет работать в текстовом окне.' }
   Info 'Проверяю связь с интернетом...'
-  try {
-    $r = Invoke-WebRequest -UseBasicParsing -Uri 'https://hermesagent.com/install.ps1' -Method Head -TimeoutSec 20
+  $net = $false
+  for ($i = 1; $i -le 3; $i++) {
+    try {
+      $r = Invoke-WebRequest -UseBasicParsing -Uri 'https://hermesagent.com/install.ps1' -Method Head -TimeoutSec 20
+      $net = $true
+      break
+    } catch {
+      if ($i -lt 3) { Info ('Попытка ' + $i + ' из 3 не удалась, пробую ещё раз...'); Start-Sleep -Seconds 3 }
+    }
+  }
+  if ($net) {
     Good 'Интернет есть, сайт установки доступен.'
-  } catch {
-    Warn 'Не удалось связаться с сайтом установки.'
-    Info 'Проверьте интернет и отключите VPN, если он включён. Запустите установщик заново.'
+  } else {
+    Warn 'Сайт установки пока не отвечает.'
+    Info 'Чаще всего причина — включённый VPN или фильтр в сети. Отключите VPN и'
+    Info 'нажмите «н»: закрыв окно, запустите установщик заново — он продолжит с'
+    Info 'этого места, уже сделанные шаги повторяться не будут.'
+    Info 'Если интернет у вас точно работает и VPN выключен — можно продолжать:'
+    Info 'связь проверится ещё раз на следующем шаге.'
     $keep = Ask-Yes 'Продолжить всё равно? (д/н)' $false
     if (-not $keep) { return $false }
   }
