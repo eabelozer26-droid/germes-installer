@@ -1,0 +1,7 @@
+# Сохраняем правильные переводы строк, чтобы файлы запускались на всех системах
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.md text eol=lf
+*.py text eol=lf
