@@ -312,6 +312,9 @@ function Step-Model {
   if (Ask-Yes 'Открыть сайт OpenRouter в браузере? (д/н)') {
     try { Start-Process 'https://openrouter.ai/' | Out-Null } catch { Warn 'Откройте сайт вручную: https://openrouter.ai/' }
   }
+  Info 'Сайт OpenRouter — на английском. Чтобы читать по-русски: нажмите правой'
+  Info 'кнопкой мыши по странице и выберите «Перевести на русский». Если такого'
+  Info 'пункта нет — откройте страницу в браузере Microsoft Edge, он переведёт сам.'
   Info 'На странице входа проще всего нажать «Continue with Google» —'
   Info 'если браузер уже помнит ваш аккаунт Google, вход займёт пару секунд.'
   Info 'Либо укажите почту и придумайте пароль.'
