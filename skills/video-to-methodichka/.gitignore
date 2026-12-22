@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.tmp*/
+pdf_qa/
+*.docx
+*.pdf
+*_files/
+*.zip
+.DS_Store
+Thumbs.db

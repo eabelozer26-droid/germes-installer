@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} — методичка</title>
+<!--
+  Шаблон для video-to-methodichka.
+  Замените {{...}} и заполните секции. Не меняйте классы:
+  build_docx.py опирается на них.
+  Изображения кладите в папку "<LESSON> — методичка_files/".
+-->
+<style>
+  :root{
+    --paper:#F6F1E7; --card:#FFFDF8; --ink:#211E1A; --muted:#6C645A;
+    --accent:#B4552F; --accent2:#2F4F4F; --line:#DCD2C2; --soft:#EFE7D8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0 0 .5em}
+  h2{font-size:31px;margin-top:1.6em;padding-top:.35em;border-top:3px solid var(--accent);display:inline-block}
+  h3{font-size:22px;margin-top:1.4em}
+  h4{font-size:18px;margin-top:1.2em}
+  a{color:var(--accent2);text-decoration-thickness:1px;text-underline-offset:3px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 26px}
+  .cover{background:linear-gradient(135deg,#1C1A17 0%,#243333 55%,#2F4F4F 100%);
+    color:#F8F3E9;padding:78px 0 64px}
+  .kicker{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#D9B99A;margin-bottom:18px}
+  .cover h1{font-size:44px;color:#FFF9EF;max-width:820px}
+  .cover .lede{font-size:20px;line-height:1.55;max-width:760px;color:#E8DFD1;margin:18px 0 28px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;color:#D8CDBB}
+  .meta span{border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px}
+  .tag-row{display:flex;gap:10px;margin-top:18px}
+  .badge{border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600}
+  .badge.video{background:#E7EFE9;color:#2F5D45}
+  .badge.editor{background:#F6E3D7;color:#8A3F22}
+  main{padding:54px 0 80px}
+  .lead{font-size:19px;color:#3B3731;max-width:860px}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 28px;margin:34px 0 42px}
+  .toc h2{border:0;margin:0 0 14px;font-size:24px;padding:0}
+  .toc ol{columns:2;column-gap:42px;margin:0;padding-left:1.2em}
+  section{margin:52px 0}
+  .grid{display:grid;gap:18px}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mini{background:var(--soft);border-radius:14px;padding:16px 18px}
+  .mini h4{margin:0 0 .3em;font-size:16px}
+  .mini p{margin:0;font-size:15px;color:#4A443C}
+  table{width:100%;border-collapse:collapse;margin:20px 0 8px;font-size:15px;background:var(--card)}
+  th{background:var(--accent2);color:#F7F3EA;text-align:left;padding:11px 12px}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#FBF7EF}
+  .table-note{font-size:13.5px;color:var(--muted);margin:4px 0 24px}
+  figure{margin:30px 0 34px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+  figure img{width:100%;display:block;border-radius:11px}
+  figcaption{font-size:14px;color:var(--muted);padding:10px 6px 4px;line-height:1.5}
+  .callout{border-left:5px solid var(--accent);background:#FBF2EA;border-radius:0 14px 14px 0;padding:18px 22px;margin:22px 0}
+  .callout.editor{border-left-color:#8A3F22;background:#F9EDE4}
+  .callout.important{border-left-color:var(--accent2);background:#EDF2EF}
+  .callout h4{margin:0 0 .35em;font-size:17px}
+  .callout .src{font-size:13.5px;color:var(--muted)}
+  .checklist{list-style:none;padding-left:0}
+  .checklist li{position:relative;padding-left:34px;margin:.6em 0}
+  .checklist li:before{content:"✓";position:absolute;left:0;top:.05em;width:23px;height:23px;
+    display:grid;place-items:center;border-radius:50%;background:#E7EFE9;color:#2F5D45;font-size:13px;font-weight:700}
+  .footer{border-top:1px solid var(--line);padding-top:24px;color:var(--muted);font-size:14px}
+  @media (max-width:820px){
+    .cover h1{font-size:34px} h2{font-size:26px}
+    .toc ol{columns:1}
+    .grid.three{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap">
+    <div class="kicker">{{KICKER}}</div>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">{{SUBTITLE}}</p>
+    <div class="meta">
+      <span>{{META_1}}</span>
+      <span>{{META_2}}</span>
+      <span>{{META_3}}</span>
+    </div>
+    <div class="tag-row">
+      <span class="badge video">из видео</span>
+      <span class="badge editor">дополнение редактора</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <p class="lead">{{LEAD}}</p>
+
+  <nav class="toc">
+    <h2>Содержание</h2>
+    <ol>
+      <li><a href="#s1">{{SECTION_1_TITLE}}</a></li>
+      <li><a href="#s2">{{SECTION_2_TITLE}}</a></li>
+      <li><a href="#s3">{{SECTION_3_TITLE}}</a></li>
+      <li><a href="#materials">Материалы и источники</a></li>
+    </ol>
+  </nav>
+
+  <div class="grid three">
+    <div class="mini"><h4>Для кого</h4><p>{{AUDIENCE}}</p></div>
+    <div class="mini"><h4>Что в результате</h4><p>{{OUTCOME}}</p></div>
+    <div class="mini"><h4>Главная мысль</h4><p>{{MAIN_IDEA}}</p></div>
+  </div>
+
+  <section id="s1">
+    <h2>1. {{SECTION_1_TITLE}}</h2>
+    <p>{{SECTION_1_TEXT}}</p>
+
+    <h3>{{SUB_1_1}}</h3>
+    <p>{{SUB_1_1_TEXT}}</p>
+
+    <table>
+      <thead>
+        <tr><th>{{COL_1}}</th><th>{{COL_2}}</th><th>{{COL_3}}</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>{{CELL_11}}</td><td>{{CELL_12}}</td><td>{{CELL_13}}</td></tr>
+        <tr><td>{{CELL_21}}</td><td>{{CELL_22}}</td><td>{{CELL_23}}</td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">{{TABLE_NOTE}}</p>
+
+    <figure>
+      <img src="{{LESSON}} — методичка_files/01-figure.jpg" alt="{{FIGURE_ALT}}">
+      <figcaption><b>Рис. 1.</b> {{FIGURE_CAPTION}}</figcaption>
+    </figure>
+
+    <div class="callout important">
+      <h4>{{CALLOUT_IMPORTANT_TITLE}}</h4>
+      <p>{{CALLOUT_IMPORTANT_TEXT}}</p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2>2. {{SECTION_2_TITLE}}</h2>
+    <p>{{SECTION_2_TEXT}}</p>
+
+    <ul>
+      <li>{{BULLET_1}}</li>
+      <li>{{BULLET_2}}</li>
+      <li>{{BULLET_3}}</li>
+    </ul>
+
+    <div class="callout editor">
+      <h4>Дополнение редактора · не из видео</h4>
+      <p>{{EDITOR_ADDITION}}</p>
+      <p class="src">Источник: {{SOURCE_URL}}</p>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2>3. {{SECTION_3_TITLE}}</h2>
+    <p>{{SECTION_3_TEXT}}</p>
+
+    <ul class="checklist">
+      <li>{{CHECK_1}}</li>
+      <li>{{CHECK_2}}</li>
+      <li>{{CHECK_3}}</li>
+    </ul>
+  </section>
+
+  <section id="materials">
+    <h2>Материалы и источники</h2>
+    <ul>
+      <li><a href="{{MATERIAL_URL_1}}">{{MATERIAL_1}}</a></li>
+      <li><a href="{{MATERIAL_URL_2}}">{{MATERIAL_2}}</a></li>
+    </ul>
+    <div class="footer">
+      <p>Основной текст — переработанный материал урока. Блоки «Дополнение редактора» не входят в видео. Тайминги в методичке не указываются.</p>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
